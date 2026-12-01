@@ -155,9 +155,16 @@ export class MatchesList implements OnInit {
         ),
       )
       .subscribe({
-        next: () => {
-          this.actionSuccessMessage.set('Resultado guardado correctamente.');
-          this.loadMatchesAndTeams(tournamentId);
+        next: (updatedMatch) => {
+          this.actionSuccessMessage.set('Resultado guardado exitosamente.');
+
+          this.matches.update((matches) =>
+            matches.map((m) => (m.id === updatedMatch.id ? updatedMatch : m)),
+        );
+
+        this.voleyService
+          .getTournament(tournamentId)
+          .subscribe((tournament) => this.tournament.set(tournament));
         },
         error: (error: unknown) => {
           this.actionErrorMessage.set(this.getApiErrorMessage(error));

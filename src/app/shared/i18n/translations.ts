@@ -11,6 +11,7 @@ export const en = {
     'Organize your tournament, generate the schedule, enter results and check the standings.',
   'Comienza tu torneo': 'Start your tournament',
   'Ver torneos': 'View tournaments',
+  'Gestiona tus equipos': 'Manage your teams',
 
   Producto: 'Product',
   'Crear torneo': 'Create tournament',
@@ -255,7 +256,7 @@ export const en = {
   'Selecciona el resultado': 'Select the result',
   'Guardar resultado': 'Save result',
   'Actualizar resultado': 'Update result',
-  'Resultado guardado correctamente.': 'Result saved successfully.',
+  'Resultado guardado exitosamente.': 'Result saved successfully.',
   'No se pudo guardar el resultado. Intenta nuevamente.':
     'Could not save the result. Please try again.',
   'El resultado del partido está incompleto': 'The match result is incomplete',
@@ -276,7 +277,31 @@ export const en = {
     'The number of enrolled teams must match the expected count',
   'Todos los equipos deben pertenecer a la categoría del torneo':
     'All teams must belong to the tournament category',
-} as const;
+    // Tabla de posiciones
+  'Posiciones finales': 'Final standings',
+  Campeón: 'Champion',
+  Líder: 'Leader',
+  'No se pudieron cargar las posiciones.': 'Could not load the standings.',
+  'Calculando posiciones…': 'Calculating standings…',
+  'Aún no hay datos de posición disponibles.': 'No standings data available yet.',
+  'Equipo desconocido': 'Unknown team',
+  'Ver fixture': 'View fixture',
+  '{count} equipos': '{count} teams',
+  Podio: 'Podium',
+  Equipo: 'Team',
+  PJ: 'P',
+  PG: 'W',
+  PP: 'L',
+  'Dif.': 'Diff.',
+  Pts: 'Pts',
+  pts: 'pts',
+  'Partidos jugados': 'Matches played',
+  'Partidos ganados': 'Matches won',
+  'Partidos perdidos': 'Matches lost',
+  'Puntaje: 2-0 = 3 pts · 2-1 = 2 pts · 1-2 = 1 pt · 0-2 = 0 pts':
+    'Scoring: 2-0 = 3 pts · 2-1 = 2 pts · 1-2 = 1 pt · 0-2 = 0 pts',
+  'Resultados por fecha': 'Results by round',
+  } as const;
 
 export type TranslationKey = keyof typeof en;
 export type Language = 'es' | 'en';
