@@ -1,97 +1,200 @@
 <main class="standings-page">
-  <mat-card appearance="outlined" class="standings-card">
-    <mat-card-header>
-      <div mat-card-avatar class="header-icon" aria-hidden="true">
-        <mat-icon>leaderboard</mat-icon>
+  <section class="standings-hero" aria-labelledby="standings-title">
+    <header class="site-header">
+      <nav class="main-nav" [attr.aria-label]="i18n.t('Menú principal')">
+        <a class="main-nav__link" routerLink="/">{{ i18n.t('Inicio') }}</a>
+        <label class="language-picker">
+          <span>{{ i18n.t('Idioma') }}</span>
+          <select
+            [attr.aria-label]="i18n.t('Seleccionar idioma')"
+            [value]="i18n.language()"
+            (change)="onLanguageChange($event)"
+          >
+            <option value="es">Español</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </nav>
+
+      <a class="brand" routerLink="/" [attr.aria-label]="i18n.t('Ace Tournaments, inicio')">
+        <img class="brand__ball" src="assets/volley-ball.png" alt="" aria-hidden="true" />
+        <span>Ace Tournaments</span>
+      </a>
+
+      <div class="brand-stripes" aria-hidden="true">
+        <span></span><span></span><span></span>
       </div>
-      <mat-card-title>Tabla de Posiciones</mat-card-title>
-      <mat-card-subtitle>Clasificación actual del torneo</mat-card-subtitle>
-      <a mat-button routerLink="/tournaments">Volver a Torneos</a>
-    </mat-card-header>
+    </header>
 
-    <mat-card-content>
-      <div *ngIf="loading()" class="state-panel" role="status" aria-live="polite">
-        <mat-spinner diameter="44"></mat-spinner>
-        <span>Calculando posiciones…</span>
+    <div class="standings-layout">
+      <!-- Título y acciones -->
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">
+            {{ i18n.t(isFinished() ? 'Posiciones finales' : 'Tabla de posiciones') }}
+          </p>
+          <h1 id="standings-title">{{ tournament()?.name ?? i18n.t('Tabla de posiciones') }}</h1>
+          @if (tournament(); as t) {
+            <div class="chips">
+              <span class="chip chip--accent">{{ i18n.t(isFinished() ? 'Finalizado' : 'En curso') }}</span>
+              <span class="chip">{{ t.category }}</span>
+              <span class="chip">{{ i18n.t('{count} equipos', { count: rows().length }) }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="heading-actions">
+          @if (tournamentId(); as id) {
+            <a class="action-button" [routerLink]="['/matches', id]">
+              {{ i18n.t('Ver fixture') }} <span aria-hidden="true">›</span>
+            </a>
+            <a class="action-button" [routerLink]="['/tournaments', id]">
+              {{ i18n.t('Volver al torneo') }} <span aria-hidden="true">›</span>
+            </a>
+          }
+        </div>
       </div>
 
-      <div *ngIf="!loading() && errorMessage()" class="state-panel error-panel" role="alert">
-        <mat-icon aria-hidden="true">error_outline</mat-icon>
-        <span>{{ errorMessage() }}</span>
-      </div>
+      <!-- Estados: cargando / error / vacío -->
+      @if (loading()) {
+        <div class="state-panel" role="status" aria-live="polite">
+          <mat-spinner diameter="40"></mat-spinner>
+          <span>{{ i18n.t('Calculando posiciones…') }}</span>
+        </div>
+      } @else if (errorMessage()) {
+        <div class="state-panel state-panel--error" role="alert">{{ i18n.t(errorMessage()!) }}</div>
+      } @else if (rows().length === 0) {
+        <div class="state-panel">{{ i18n.t('Aún no hay datos de posición disponibles.') }}</div>
+      } @else {
+        <div class="standings-grid">
+          <!-- Columna izquierda: campeón y podio (solo si terminó) o líder actual -->
+          <aside class="side-column">
+            <article class="panel">
+              <div class="panel__inner champion">
+                <p class="eyebrow">{{ i18n.t(isFinished() ? 'Campeón' : 'Líder') }}</p>
+                <svg class="champion__icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M7 4h10v4a5 5 0 0 1-10 0V4Z" />
+                  <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 13v4M8 20h8M9 17h6" />
+                </svg>
+                <p class="champion__name">{{ rows()[0].teamName }}</p>
+                <p class="champion__stats">
+                  {{ rows()[0].points }} {{ i18n.t('pts') }} ·
+                  {{ rows()[0].wins }}-{{ rows()[0].losses }}
+                </p>
+              </div>
+            </article>
 
-      <div *ngIf="!loading() && !errorMessage() && standings().length === 0" class="state-panel">
-        <mat-icon aria-hidden="true">analytics</mat-icon>
-        <span>Aún no hay datos de posición disponibles.</span>
-      </div>
+            @if (podium().length > 1) {
+              <article class="panel">
+                <div class="panel__inner">
+                  <h2 class="panel__title">{{ i18n.t('Podio') }}</h2>
+                  <ol class="podium">
+                    @for (row of podium(); track row.teamId) {
+                      <li>
+                        <span class="badge" [class.badge--gold]="row.position === 1">{{ row.position }}</span>
+                        <span class="podium__name">{{ row.teamName }}</span>
+                        <span class="podium__points">{{ row.points }} {{ i18n.t('pts') }}</span>
+                      </li>
+                    }
+                  </ol>
+                </div>
+              </article>
+            }
+          </aside>
 
-      <div
-        *ngIf="!loading() && !errorMessage() && standings().length > 0"
-        class="table-scroll"
-        tabindex="0"
-      >
-        <table mat-table [dataSource]="standings()">
+          <!-- Columna derecha: tabla completa -->
+          <article class="panel">
+            <div class="panel__inner">
+              <h2 class="panel__title">{{ i18n.t('Tabla de posiciones') }}</h2>
+              <div class="table-scroll" tabindex="0">
+                <table class="standings-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col" class="cell-left">{{ i18n.t('Equipo') }}</th>
+                      <th scope="col"><abbr [title]="i18n.t('Partidos jugados')">{{ i18n.t('PJ') }}</abbr></th>
+                      <th scope="col"><abbr [title]="i18n.t('Partidos ganados')">{{ i18n.t('PG') }}</abbr></th>
+                      <th scope="col"><abbr [title]="i18n.t('Partidos perdidos')">{{ i18n.t('PP') }}</abbr></th>
+                      <th scope="col">Sets</th>
+                      <th scope="col">{{ i18n.t('Dif.') }}</th>
+                      <th scope="col">{{ i18n.t('Pts') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows(); track row.teamId) {
+                      <tr [class.row--leader]="row.position === 1">
+                        <td>
+                          <span class="badge" [class.badge--gold]="row.position <= 3">{{ row.position }}</span>
+                        </td>
+                        <td class="cell-left team-name">{{ row.teamName }}</td>
+                        <td>{{ row.matchesPlayed }}</td>
+                        <td>{{ row.wins }}</td>
+                        <td>{{ row.losses }}</td>
+                        <td>{{ row.setsWon }}:{{ row.setsLost }}</td>
+                        <td>{{ formatDifference(row.setDifference) }}</td>
+                        <td class="points">{{ row.points }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p class="legend">
+                {{ i18n.t('Puntaje: 2-0 = 3 pts · 2-1 = 2 pts · 1-2 = 1 pt · 0-2 = 0 pts') }}
+              </p>
+            </div>
+          </article>
+        </div>
 
-          <ng-container matColumnDef="position">
-            <th mat-header-cell *matHeaderCellDef>Pos.</th>
-            <td mat-cell *matCellDef="let standing; let i = index" class="pos-cell">
-              {{ getPosition(i) }}
-            </td>
-          </ng-container>
+        <!-- Resultados por fecha -->
+        @if (results().length > 0) {
+          <section class="results" aria-labelledby="results-title">
+            <h2 id="results-title" class="section-title">{{ i18n.t('Resultados por fecha') }}</h2>
+            <div class="results-grid">
+              @for (group of results(); track group.round) {
+                <article class="panel">
+                  <div class="panel__inner">
+                    <h3 class="round-title">{{ i18n.t('Ronda {round}', { round: group.round }) }}</h3>
+                    <ul class="result-list">
+                      @for (match of group.matches; track $index) {
+                        <li>
+                          <span [class.winner]="match.homeScore > match.awayScore">{{ match.home }}</span>
+                          <strong class="score">{{ match.homeScore }} - {{ match.awayScore }}</strong>
+                          <span class="cell-right" [class.winner]="match.awayScore > match.homeScore">{{ match.away }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      }
+    </div>
+  </section>
 
-          <ng-container matColumnDef="teamName">
-            <th mat-header-cell *matHeaderCellDef>Equipo</th>
-            <td mat-cell *matCellDef="let standing" class="team-name">
-              {{ getTeamName(standing.teamId) }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="played">
-            <th mat-header-cell *matHeaderCellDef>PJ</th>
-            <td mat-cell *matCellDef="let standing" class="number-cell">
-              {{ standing.matchesPlayed }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="wins">
-            <th mat-header-cell *matHeaderCellDef>PG</th>
-            <td mat-cell *matCellDef="let standing" class="number-cell">
-              {{ standing.wins }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="losses">
-            <th mat-header-cell *matHeaderCellDef>PP</th>
-            <td mat-cell *matCellDef="let standing" class="number-cell">
-              {{ standing.losses }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="setsWon">
-            <th mat-header-cell *matHeaderCellDef>Sets +</th>
-            <td mat-cell *matCellDef="let standing" class="number-cell">
-              {{ standing.setsWon }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="setsLost">
-            <th mat-header-cell *matHeaderCellDef>Sets -</th>
-            <td mat-cell *matCellDef="let standing" class="number-cell">
-              {{ standing.setsLost }}
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="points">
-            <th mat-header-cell *matHeaderCellDef>Pts</th>
-            <td mat-cell *matCellDef="let standing" class="points-cell">
-              {{ standing.points }}
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        </table>
-      </div >
-    </mat-card-content>
-  </mat-card>
+  <footer class="site-footer">
+    <div class="site-footer__content">
+      <section class="footer-section" [attr.aria-label]="i18n.t('Producto')">
+        <h2>{{ i18n.t('Producto') }}</h2>
+        <a routerLink="/tournaments/new">{{ i18n.t('Crear torneo') }}</a>
+        <a routerLink="/tournaments">{{ i18n.t('Buscar torneo') }}</a>
+      </section>
+      <section class="footer-section" [attr.aria-label]="i18n.t('Contacto')">
+        <h2>{{ i18n.t('Contacto') }}</h2>
+        <div class="social-links">
+          <a href="https://www.linkedin.com/in/anaclara-guzman" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn del primer contribuidor">
+            <img src="assets/linkedin.png" alt="" aria-hidden="true" />
+          </a>
+          <a href="https://www.linkedin.com/in/sebastian-rodriguez-luna" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn del segundo contribuidor">
+            <img src="assets/linkedin.png" alt="" aria-hidden="true" />
+          </a>
+        </div>
+      </section>
+      <p class="site-footer__copyright">
+        © {{ currentYear }} Ace Tournaments |
+        {{ i18n.t('Todos los derechos reservados') }}
+      </p>
+    </div>
+  </footer>
 </main>
